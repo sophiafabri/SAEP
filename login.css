@@ -1,0 +1,66 @@
+/* Centraliza o formulário na tela */
+body, html {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+}
+
+.form_main {
+    background-color: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 400px; /* Largura máxima para o formulário */
+}
+
+.heading {
+    font-size: 24px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.inputContainer {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #ccc;
+}
+
+.inputIcon {
+    margin-right: 10px;
+}
+
+.inputField {
+    border: none;
+    outline: none;
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    color: #333;
+}
+
+#button {
+    width: 100%;
+    padding: 10px;
+    background-color: #ff96bf;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+#button:hover {
+    background-color: #f087e2;
+}
+
+.forgotLink {
+    display: block;
+    text-align: center;
+    margin-top: 15px;
+    font-size: 14px;
+}

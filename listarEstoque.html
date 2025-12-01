@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Produtos</title>
+    <link rel="stylesheet" type="text/css" href="listarEstoque.css" />
+
+    <script>
+        // Função para sair: Limpa os dados do usuário e redireciona para a página de login
+        function sair() {
+            localStorage.removeItem('nomeUsuario'); // Remove nome do usuário do localStorage
+            window.location.href = "index.html"; // Redireciona para a página inicial (login)
+        }
+
+        // Função para apagar um item de estoque: Recebe o código do item a ser apagado
+        function apagar(codigo) {
+            // Solicita confirmação do usuário antes de apagar
+            if (!confirm('Tem certeza que deseja apagar o item de código ' + codigo + '?')) {
+                return; // Se o usuário cancelar, não faz nada
+            }
+
+            // Envia uma requisição DELETE para o servidor para apagar o produto
+            fetch('http://localhost:3000/estoque/apagar/' + codigo, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Erro ao apagar item'); // Se a resposta não for ok, lança um erro
+                }
+                alert('Item apagado com sucesso!'); // Alerta de sucesso
+                window.location.reload();  // Recarrega a página para atualizar a lista
+            })
+            .catch(error => {
+                alert('Erro ao apagar produto: ' + error.message); // Exibe erro caso falhe
+            });
+        }
+
+        // Função para carregar o estoque: Exibe a lista de itens de estoque na tabela
+        function carregarEstoque() {
+            const nomeUsuario = localStorage.getItem('nomeUsuario'); // Pega o nome do usuário logado
+            document.getElementById('nome-usuario').textContent = nomeUsuario; // Exibe nome do usuário na página
+
+            // Envia uma requisição GET para listar os produtos do estoque
+            fetch('http://localhost:3000/estoque/listar', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                if(response.status === 204){
+                    const corpoTabela = document.getElementById('tabela-estoque-corpo');
+                    corpoTabela.innerHTML = '<tr><td colspan="8">Nenhum item cadastrado.</td></tr>'; // Se não houver itens no estoque, exibe mensagem
+                    return;
+                }
+                if (!response.ok) {
+                    throw new Error('Erro ao buscar estoque'); // Se a resposta não for ok, lança erro
+                }
+                return response.json();  // Retorna os dados como JSON
+            }).then(estoques => {
+                const corpoTabela = document.getElementById('tabela-estoque-corpo');
+                corpoTabela.innerHTML = ''; // Limpa a tabela antes de adicionar novos dados
+
+                // Se não houver itens no estoque, exibe uma mensagem
+                if (estoques.length === 0) {
+                    corpoTabela.innerHTML = '<tr><td colspan="8">Nenhum item encontrado.</td></tr>';
+                } else {
+                    // Para cada item no estoque, cria uma linha na tabela
+                    estoques.forEach(estoque => {
+                        const linha = document.createElement('tr'); // Cria uma nova linha
+                        linha.innerHTML = `
+                            <td>${estoque.id}</td>
+                            <td>${estoque.local}</td>
+                            <td>${estoque.tipo}</td>
+                            <td>${estoque.quantidade}</td>
+                            <td>${estoque.data}</td>
+                            <td>${estoque.produtos_codigo}</td>
+                            <td>${estoque.nome}</td>
+                            <td><button type="button" onclick="apagar(${estoque.id})">Apagar</button></td>
+                        `;
+                        corpoTabela.appendChild(linha); // Adiciona a linha à tabela
+                    });
+                }
+            })
+            .catch(error => {
+                alert('Erro ao carregar estoque: ' + error.message); // Exibe erro caso falhe
+            });
+        }
+
+        // Função para filtrar a tabela de estoque enquanto o usuário digita
+        function filtrarEstoque() {
+            const filtro = document.getElementById('campo-pesquisa-estoque').value.toLowerCase(); // Pega o valor digitado na caixa de pesquisa
+            const linhas = document.querySelectorAll('#tabela-estoque-corpo tr'); // Seleciona todas as linhas da tabela
+
+            // Para cada linha, verifica se contém o filtro no código do produto ou local
+            linhas.forEach(linha => {
+                const colunas = linha.getElementsByTagName('td'); // Obtém as células da linha
+                const codigoProduto = colunas[5].textContent.toLowerCase();  // Código do produto (coluna 5)
+                const local = colunas[1].textContent.toLowerCase();         // Local de armazenagem (coluna 1)
+
+                // Se o filtro corresponder ao código do produto ou local, exibe a linha, caso contrário, oculta
+                if (codigoProduto.includes(filtro) || local.includes(filtro)) {
+                    linha.style.display = '';  // Exibe a linha
+                } else {
+                    linha.style.display = 'none';  // Oculta a linha
+                }
+            });
+        }
+
+    </script>
+</head>
+<body onload="carregarEstoque()">
+
+    <!-- Menu Superior -->
+    <nav>
+        <a href="listarProduto.html">Listar Produtos</a>
+        <a href="cadastrarProduto.html">Cadastrar Produto</a>
+        <a href="listarEstoque.html">Listar Estoque</a>
+        <a href="cadastrarEstoque.html">Cadastrar Estoque</a>
+        <a onclick="sair()" class="sair">Sair</a>
+        <a style="float: right;" class="usuario">Usuário: <span id="nome-usuario"></span></a>
+    </nav>
+
+    <!-- Conteúdo Principal: Listar Produtos -->
+    <main>
+            <h2>Listagem de Estoque</h2>
+            <p>Controle de movimentações e itens armazenados.</p>
+
+            <!-- Barra de Pesquisa -->
+            <div class="barra-pesquisa">
+                <input type="text" id="campo-pesquisa-estoque" oninput="filtrarEstoque()" placeholder="Pesquisar por Cód. Produto ou Local...">
+            </div>
+
+            <!-- Tabela de Estoque -->
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Local</th>
+                        <th>Tipo</th>
+                        <th>Quantidade</th>
+                        <th>Data</th>
+                        <th>Cód. Produto</th>
+                        <th>Nome Produto</th>
+                        <th>Apagar</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-estoque-corpo">
+                    <!-- As linhas serão carregadas pelo JavaScript -->
+                </tbody>
+            </table>
+        </main>
+
+</body>
+</html>

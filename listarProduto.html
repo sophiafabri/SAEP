@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Produtos</title>
+    <link rel="stylesheet" type="text/css" href="listarProduto.css" />
+
+    <script>
+        var produtos = [];
+
+        function sair() {
+            // Limpa os dados do usuário e redireciona para a página de login
+            localStorage.removeItem('nomeUsuario');
+            window.location.href = "index.html";
+        }
+
+        function atualizar(codigo) {
+            // Redireciona para a página de atualização com o código do produto como parâmetro
+            window.location.href = `atualizarProduto.html?codigo=${codigo}`;
+        }
+
+        function apagar(codigo) {
+            //Alerta para confirmar a ação
+            if (!confirm('Tem certeza que deseja apagar o produto de código ' + codigo + '?')) {
+                return;
+            }
+
+            // Envia uma requisição para apagar o produto
+            fetch('http://localhost:3000/produtos/apagar/' + codigo, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Erro ao apagar produto');
+                }
+                alert('Produto apagado com sucesso!');
+                // Recarrega a página para atualizar a lista de produtos
+                window.location.reload();
+            })
+            .catch(error => {
+                alert('Erro ao apagar produto: ' + error.message);
+            });
+        }
+
+        function validarFormulario() {
+            const nomeUsuario = localStorage.getItem('nomeUsuario');
+            document.getElementById('nome-usuario').textContent = nomeUsuario;
+
+            fetch('http://localhost:3000/produtos/listar', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                if(response.status === 204){
+                    const corpoTabela = document.getElementById('tabela-corpo');
+                    corpoTabela.innerHTML = '<tr><td colspan="13">Nenhum produto cadastrado.</td></tr>';
+                    return;
+                }
+                if (!response.ok) {
+                    throw new Error('Erro ao buscar produtos');
+                }
+                return response.text();
+            }).then(data => {
+                const corpoTabela = document.getElementById('tabela-corpo');
+                produtos = JSON.parse(data);
+
+            produtos.forEach(produto => {
+                // Cria uma nova linha (tr)
+                const linha = document.createElement('tr');
+
+                // Cria o conteúdo HTML da linha
+                linha.innerHTML = `
+                    <td>${produto.codigo}</td>
+                    <td>${produto.nome}</td>
+                    <td>${produto.marca}</td>
+                    <td>${produto.tamanho}</td>
+                    <td>R$ ${produto.preco.toFixed(2).replace('.', ',')}</td>
+                    <td>${produto.cor}</td>
+                    <td>${produto.peso}</td>
+                    <td>${produto.aplicacao}</td>
+                    <td>${produto.unidade_medida}</td>
+                    <td>${produto.minimo}</td>
+                    <td>${produto.categoria_id}</td>
+                    <td><button type='button' onclick='atualizar(${produto.codigo})'>Atualizar</button></td>
+                    <td><button type='button' onclick='apagar(${produto.codigo})'>Apagar</button></td>
+                `;
+
+                // Adiciona a linha na tabela
+                corpoTabela.appendChild(linha);
+            });
+            })
+            .catch(error => {
+                console.log(error.message);
+            });
+
+            return true;
+        }
+
+        function carregarProdutos(listaParaExibir = produtos) {
+            const corpoTabela = document.getElementById('tabela-corpo');
+            corpoTabela.innerHTML = ''; // Limpa antes de recriar
+
+            if (listaParaExibir.length === 0) {
+                corpoTabela.innerHTML = '<tr><td colspan="13" style="text-align:center;">Nenhum produto encontrado.</td></tr>';
+                return;
+            }
+
+            listaParaExibir.forEach(produto => {
+                const linha = document.createElement('tr');
+                linha.innerHTML = `
+                    <td>${produto.codigo}</td>
+                    <td>${produto.nome}</td>
+                    <td>${produto.marca}</td>
+                    <td>${produto.tamanho}</td>
+                    <td>R$ ${produto.preco.toFixed(2).replace('.', ',')}</td>
+                    <td>${produto.cor}</td>
+                    <td>${produto.peso}</td>
+                    <td>${produto.aplicacao}</td>
+                    <td>${produto.unidade_medida}</td>
+                    <td>${produto.minimo}</td>
+                    <td>${produto.categoria_id}</td>
+                    <td><button type='button' onclick='atualizar(${produto.codigo})'>Atualizar</button></td>
+                    <td><button type='button' onclick='apagar(${produto.codigo})'>Apagar</button></td>
+                `;
+                corpoTabela.appendChild(linha);
+            });
+        }
+
+        function filtrarProdutos() {
+            const termo = document.getElementById('campo-pesquisa').value.toLowerCase();
+            
+            const produtosFiltrados = produtos.filter(produto => {
+                return produto.nome.toLowerCase().includes(termo);
+            });
+
+            // Atualiza a tabela com a lista filtrada
+            carregarProdutos(produtosFiltrados);
+        }
+
+       
+    </script>
+</head>
+<body onload="validarFormulario()">
+
+    <!-- Menu Superior -->
+    <nav>
+        <a href="listarProduto.html">Listar Produtos</a>
+        <a href="cadastrarProduto.html">Cadastrar Produto</a>
+        <a href="listarEstoque.html">Listar Estoque</a>
+        <a href="cadastrarEstoque.html">Cadastrar Estoque</a>
+        
+
+        <a onclick="sair()" class="sair">Sair</a>
+        <a style="float: right;" class="usuario">Usuário: <span id="nome-usuario"></span></a>
+    </nav>
+
+    <!-- Conteúdo Principal: Listar Produtos -->
+    <main>
+        <h2>Listagem de Produtos</h2>
+        <p>Produtos cadastrados no sistema.</p>
+
+        <div class="barra-pesquisa">
+            <input type="text" id="campo-pesquisa" oninput="filtrarProdutos()" placeholder="Pesquisar por nome, código ou marca...">
+        </div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nome</th>
+                    <th>Marca</th>
+                    <th>Tamanho</th>
+                    <th>Preço</th>
+                    <th>Cor</th>
+                    <th>Peso</th>
+                    <th>Aplicação</th>
+                    <th>Unidade medida</th>
+                    <th>Mínimo</th>
+                    <th>Categoria</th>
+                    <th>Atualizar</th>
+                    <th>Apagar</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-corpo">
+                <!-- As linhas da tabela serão inseridas aqui pelo JavaScript -->
+            </tbody>
+        </table>
+    </main>
+
+    
+
+</body>
+</html>

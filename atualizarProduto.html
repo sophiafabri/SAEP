@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Produtos</title>
+    <link rel="stylesheet" type="text/css" href="atualizaProduto.css" />
+
+    <script>
+        function sair() {
+            // Limpa os dados do usuário e redireciona para a página de login
+            localStorage.removeItem('nomeUsuario');
+            window.location.href = "login.html";
+        }
+        
+        function carregarCategorias() {
+            //fetch para carregar categorias do backend
+            fetch('http://localhost:3000/categorias/listar', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                console.log(response.status);
+                if (!response.ok) {
+                    throw new Error('Erro ao buscar categorias');
+                }
+                return response.text();
+            }).then(data => {
+                const selectCategorias = document.getElementById('categoria');
+                categorias = JSON.parse(data);
+
+                // Limpa opções existentes
+                selectCategorias.innerHTML = '';
+                
+            categorias.forEach(categoria => {
+                const novaOption = document.createElement('option');
+
+                novaOption.text = categoria.nome;
+                novaOption.value = categoria.id;
+
+                selectCategorias.add(novaOption);
+            });
+            })
+            .catch(error => {
+                console.log(error.message);
+            });
+
+            return true;            
+        }
+    </script>
+
+    <script>
+        function buscarProduto() {
+            carregarCategorias();
+
+            //Recuperar o código do produto da URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const codigoProduto = urlParams.get('codigo');
+
+            fetch('http://localhost:3000/produtos/buscar/' + codigoProduto, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Erro ao buscar produto');
+                }
+                return response.text();
+            }).then(data => {
+                produtos = JSON.parse(data);
+                const produto = produtos[0];
+
+                // Preenche os campos do formulário com os dados do produto
+                document.getElementById('nome').value = produto.nome;
+                document.getElementById('marca').value = produto.marca;
+                document.getElementById('tamanho').value = produto.tamanho;
+                document.getElementById('preco').value = produto.preco;
+                document.getElementById('cor').value = produto.cor;
+                document.getElementById('peso').value = produto.peso;
+                document.getElementById('aplicacao').value = produto.aplicacao;
+                document.getElementById('unidade').value = produto.unidade_medida;
+                document.getElementById('minimo').value = produto.minimo;
+                document.getElementById('categoria').value = produto.categoria_id;
+                
+            })
+            .catch(error => {
+                console.log(error.message);
+            });
+
+            return true;
+        }
+
+       
+    </script>
+</head>
+<body onload="buscarProduto()">
+
+    <!-- Menu Superior -->
+    <nav>
+        <a href="listarProduto.html">Listar Produtos</a>
+        <a href="cadastrarEstoque.html">Cadastrar Produto</a>
+        <a href="listarEstoque.html">Listar Estoque</a>
+        <a href="cadastrarEstoque.html">Cadastrar Estoque</a>
+        
+        <a onclick="sair()" class="sair">Sair</a>
+    </nav>
+
+    <section id="secao-cadastro">
+        <div class="form-container">
+            <h2>Cadastrar Novo Produto</h2>
+            <form id="form-produto" onsubmit="salvarProduto(event)">
+                
+                <div class="form-row">
+                    <div class="form-group" style="flex: 3;">
+                        <label for="nome">Nome</label>
+                        <input type="text" id="nome" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="marca">Marca</label>
+                        <input type="text" id="marca">
+                    </div>
+                    <div class="form-group">
+                        <label for="categoria">Categoria</label>
+                        <select id="categoria">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tamanho">Tamanho</label>
+                        <input type="text" id="tamanho">
+                    </div>
+                    <div class="form-group">
+                        <label for="cor">Cor</label>
+                        <input type="text" id="cor">
+                    </div>
+                    <div class="form-group">
+                        <label for="peso">Peso (kg)</label>
+                        <input type="number" step="0.01" id="peso">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="unidade">Unidade Medida</label>
+                        <select id="unidade">
+                            <option value="UN">Unidade (UN)</option>
+                            <option value="KG">Quilograma (KG)</option>
+                            <option value="MT">Metro (MT)</option>
+                            <option value="LT">Litro (LT)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="preco">Preço (R$)</label>
+                        <input type="number" step="0.01" id="preco" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="minimo">Mínimo (Estoque)</label>
+                        <input type="number" id="minimo">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="aplicacao">Aplicação</label>
+                    <input type="text" id="aplicacao" placeholder="Ex: Uso interno, Uso industrial...">
+                </div>
+
+                <div style="margin-top: 20px; text-align: right;">
+                    <button type="button" class="btn-cancelar">Cancelar</button>
+                    <button type="button" class="btn-salvar" onclick="atualizarProduto(event)">Atualizar Produto</button>
+                </div>
+
+            </form>
+        </div>
+    </section>
+
+    <script>
+
+        // Salva o novo produto
+        function atualizarProduto(event) {
+            event.preventDefault(); // Impede o recarregamento da página
+
+            // Captura os valores do formulário
+            const novoProduto = {
+                nome: document.getElementById('nome').value,
+                marca: document.getElementById('marca').value,
+                tamanho: document.getElementById('tamanho').value,
+                preco: document.getElementById('preco').value,
+                cor: document.getElementById('cor').value,
+                peso: document.getElementById('peso').value,
+                aplicacao: document.getElementById('aplicacao').value,
+                unidade_medida: document.getElementById('unidade').value,
+                minimo: document.getElementById('minimo').value,
+                categoria_id: document.getElementById('categoria').value,
+            };
+            //Recuperar o código do produto da URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const codigoProduto = urlParams.get('codigo');
+            console.log(codigoProduto);
+
+            // Envia os dados para o backend
+            fetch('http://localhost:3000/produtos/atualizar/' + codigoProduto, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(novoProduto)
+            }).then(response => {
+                if (!response.ok) {
+                    throw new Error('Erro ao atualizar produto');
+                }
+                return response.json();
+            }).then(data => {
+                alert('Produto atualizado com sucesso!');
+            }).catch(error => {
+                alert('Erro ao atualizar: ' + error.message);
+            });
+
+            // Feedback e retorno
+            document.getElementById('form-produto').reset(); // Limpa o formulário
+        }
+    </script>
+
+</body>
+</html>

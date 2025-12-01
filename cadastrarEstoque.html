@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Produtos</title>
+    <link rel="stylesheet" type="text/css" href="cadastrarEstoque.css" />
+
+    <style>
+        /* Centralização e fundo branco para a seção de movimentações */
+        #secao-cadastro, #secao-tabela {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: white;
+            padding: 20px;
+            margin: 20px auto;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 80%;
+        }
+
+        .form-container, table {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        table, th, td {
+            border: 1px solid #ccc;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f4f4f4;
+        }
+
+        button {
+            padding: 5px 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        /* Estilo para o título da seção */
+        #secao-tabela h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+
+    <script>
+        function sair() {
+            // Limpa os dados do usuário e redireciona para a página de login
+            localStorage.removeItem('nomeUsuario');
+            window.location.href = "index.html";
+        }
+
+        // Função para carregar a tabela de movimentações com produtos fixos
+        function carregarTabelaMovimentacoes() {
+            // Dados fixos para exibir na tabela
+            const produtos = [
+                { produto_codigo: '001', nome: 'Parafusadeira', local: 'Armazém A', tipo: 'Entrada', quantidade: 10, data: '2025-12-01' },
+                { produto_codigo: '002', nome: 'Pregos', local: 'Armazém B', tipo: 'Saída', quantidade: 50, data: '2025-12-02' },
+                { produto_codigo: '003', nome: 'Parafusos', local: 'Armazém C', tipo: 'Entrada', quantidade: 100, data: '2025-12-03' },
+                { produto_codigo: '004', nome: 'Chave de Fenda', local: 'Armazém D', tipo: 'Saída', quantidade: 25, data: '2025-12-04' }
+            ];
+
+            const tabela = document.getElementById('tabela-movimentacoes');
+            tabela.innerHTML = ''; // Limpa a tabela antes de adicionar os dados
+
+            produtos.forEach(movimentacao => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${movimentacao.nome}</td>
+                    <td>${movimentacao.local}</td>
+                    <td>${movimentacao.tipo}</td>
+                    <td>${movimentacao.quantidade}</td>
+                    <td>${movimentacao.data}</td>
+                    <td>
+                        <button onclick="editarMovimentacao('${movimentacao.produto_codigo}')">Editar</button>
+                        <button onclick="excluirMovimentacao('${movimentacao.produto_codigo}')">Excluir</button>
+                    </td>
+                `;
+                tabela.appendChild(tr);
+            });
+        }
+
+        // Função para editar uma movimentação (simulada)
+        function editarMovimentacao(codigo) {
+            alert(`Editar movimentação do produto com código: ${codigo}`);
+            // Aqui você pode adicionar a lógica para editar a movimentação
+        }
+
+        // Função para excluir uma movimentação
+        function excluirMovimentacao(codigo) {
+            if (confirm('Tem certeza que deseja excluir esta movimentação?')) {
+                alert(`Movimentação do produto com código ${codigo} excluída!`);
+                carregarTabelaMovimentacoes();  // Recarrega a tabela após a exclusão
+            }
+        }
+    </script>
+</head>
+<body onload="carregarTabelaMovimentacoes();">
+
+    <!-- Menu Superior -->
+    <nav>
+        <a href="listarProduto.html">Listar Produtos</a>
+        <a href="cadastrarProduto.html">Cadastrar Produto</a>
+        <a href="listarEstoque.html">Listar Estoque</a>
+        <a href="cadastrarEstoque.html">Cadastrar Estoque</a>
+        <a onclick="sair()" class="sair">Sair</a>
+        <a style="float: right;" class="usuario">Usuário: <span id="nome-usuario"></span></a>
+    </nav>
+
+    <section id="secao-cadastro">
+        <div class="form-container">
+            <h2>Registrar Movimentação de Estoque</h2>
+            <form id="form-estoque" onsubmit="salvarEstoque(event)">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="produtos">Qual o produto?</label>
+                        <select id="produtos">
+                            <option value="000"></option>
+                            <option value="001">Parafusadeira</option>
+                            <option value="002">Pregos</option>
+                            <option value="003">Parafusos</option>
+                            <option value="004">Chave de Fenda</option>
+                            <option value="005">Chave Philips</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="local">Local de Armazenagem</label>
+                        <input type="text" id="local" required placeholder="Ex: Armazém A">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="estoque-tipo">Tipo de Movimentação</label>
+                        <select id="estoque-tipo">
+                            <option value="Entrada">Entrada</option>
+                            <option value="Saída">Saída</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantidade">Quantidade</label>
+                        <input type="number" id="quantidade" required min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="data">Data</label>
+                        <input type="date" id="data" required>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; text-align: right;">
+                    <button type="button" class="btn-cancelar" onclick="mostrarSecao('estoque')">Cancelar</button>
+                    <button type="submit" class="btn-salvar">Salvar Movimentação</button>
+                </div>
+
+            </form>
+        </div>
+    </section>
+
+    <section id="secao-tabela">
+        <h2>Movimentações de Estoque</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Local</th>
+                    <th>Tipo</th>
+                    <th>Quantidade</th>
+                    <th>Data</th>
+                    <th>Opções</th> <!-- Nova coluna para opções -->
+                </tr>
+            </thead>
+            <tbody id="tabela-movimentacoes">
+                <!-- As movimentações serão carregadas aqui -->
+            </tbody>
+        </table>
+    </section>
+
+    <script>
+        // Função para salvar a movimentação de estoque
+        function salvarEstoque(event) {
+            event.preventDefault();
+
+            const novoProduto = {
+                local: document.getElementById('local').value,
+                tipo: document.getElementById('estoque-tipo').value,
+                quantidade: document.getElementById('quantidade').value,
+                data: document.getElementById('data').value,
+                produto_codigo: document.getElementById('produtos').value
+            };
+
+            alert('Movimentação de estoque registrada!');
+            carregarTabelaMovimentacoes();  // Recarrega a tabela após salvar
+            document.getElementById('form-estoque').reset(); // Limpa o formulário
+        }
+    </script>
+
+</body>
+</html>
